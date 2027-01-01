@@ -1,0 +1,23 @@
+# Supabase pauses free projects that get no requests for a week. This checks in four times a day,
+# and fails (so GitHub emails the owner) if the game's database doesn't answer.
+name: check-in
+on:
+  schedule:
+    - cron: '23 1,7,13,19 * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  check-in:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ask the database if it's up
+        env:
+          # Meant to be public. It's the same key that's in the app.
+          KEY: sb_publishable_UtnKn-yqwsJaT-SwqNh4MQ_5v0GdpEx
+        run: |
+          answer=$(curl -sS --fail-with-body --retry 4 --retry-all-errors --max-time 30 -X POST \
+            https://kyypxlnymaglitrbhjpe.supabase.co/rest/v1/rpc/check_in \
+            -H "apikey: $KEY" -H 'Content-Type: application/json' -d '{}')
+          echo "Answer: $answer"
+          [ "$answer" = true ]
